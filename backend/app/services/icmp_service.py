@@ -1,11 +1,7 @@
 import re
 import subprocess
-from collections import deque
-from contextlib import contextmanager
 from decimal import Decimal
 from ipaddress import IPv4Address, IPv6Address, ip_address
-from threading import Lock
-from time import monotonic
 
 from fastapi import HTTPException
 
@@ -31,35 +27,6 @@ def allowed_host(value: object) -> IPv4Address | IPv6Address:
     if denied:
         raise HTTPException(403, "ICMP destination not allowed")
     return host
-
-
-class CheckLimiter:
-    """Bound in-flight probes and starts per rolling minute, per API process."""
-
-    def __init__(self):
-        self.lock = Lock()
-        self.active = set()
-        self.starts = deque()
-
-    @contextmanager
-    def reserve(self, host):
-        with self.lock:
-            now = monotonic()
-            while self.starts and now - self.starts[0][0] >= 60:
-                self.starts.popleft()
-            if (len(self.active) >= 2 or host in self.active or len(self.starts) >= 12
-                    or any(h == host and now - t < 10 for t, h in self.starts)):
-                raise HTTPException(429, "ICMP check limit reached")
-            self.starts.append((now, host))
-            self.active.add(host)
-        try:
-            yield
-        finally:
-            with self.lock:
-                self.active.remove(host)
-
-
-limiter = CheckLimiter()
 
 
 def unknown(message: str) -> IcmpResult:

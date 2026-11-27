@@ -2,16 +2,17 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.models import DeviceCheck
 from app.models.device import DeviceStatus
 from app.schemas.device_check import CheckPage, CheckResponse
-from app.services import icmp_service
+from app.services import icmp_admission, icmp_service
 from app.services.device_service import require_device, transaction
 
 
-def check_device(db: Session, device_id: UUID) -> CheckResponse:
+def check_device(db: Session, device_id: UUID, *, interval: int | None = None) -> CheckResponse:
     with transaction(db):
         device = require_device(db, device_id)
         if not device.monitoring_enabled:
@@ -19,22 +20,25 @@ def check_device(db: Session, device_id: UUID) -> CheckResponse:
         host = icmp_service.allowed_host(device.ip_address)
         version = device.updated_at
 
-    with icmp_service.limiter.reserve(host):
-        result = icmp_service.ping(host)
-        with transaction(db):
-            device = require_device(db, device_id, for_update=True)
-            if (not device.monitoring_enabled or device.ip_address != host
-                    or device.updated_at != version):
-                raise HTTPException(409, "Device changed during check")
-            row = DeviceCheck(device_id=device_id, check_type="icmp", **result.model_dump())
-            db.add(row)
-            device.status = result.status
-            if result.status == DeviceStatus.ONLINE:
-                device.last_seen_at = result.checked_at
-            device.updated_at = func.statement_timestamp()
-            db.flush()
-            db.refresh(row)
-            return CheckResponse.model_validate(row)
+    try:
+        with icmp_admission.reserve(db, host, device_id=device_id, interval=interval) as owner:
+            result = icmp_service.ping(host)
+            with Session(owner) as writer, transaction(writer):
+                device = require_device(writer, device_id, for_update=True)
+                if (not device.monitoring_enabled or device.ip_address != host
+                        or device.updated_at != version):
+                    raise HTTPException(409, "Device changed during check")
+                row = DeviceCheck(device_id=device_id, check_type="icmp", **result.model_dump())
+                writer.add(row)
+                device.status = result.status
+                if result.status == DeviceStatus.ONLINE:
+                    device.last_seen_at = result.checked_at
+                device.updated_at = func.statement_timestamp()
+                writer.flush()
+                writer.refresh(row)
+                return CheckResponse.model_validate(row)
+    except SQLAlchemyError:
+        raise HTTPException(503, "Database unavailable") from None
 
 
 def ordered_checks(device_id):

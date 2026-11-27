@@ -1,7 +1,6 @@
 import socket
 import subprocess
 import unittest
-from contextlib import ExitStack
 from decimal import Decimal
 from ipaddress import ip_address, ip_network
 from unittest.mock import patch
@@ -55,17 +54,3 @@ class PingTests(unittest.TestCase):
                          "::ffff:192.0.2.1", "localhost", "-c", "192.0.2.1/24"):
                 with self.subTest(host=host), self.assertRaises(HTTPException):
                     icmp.allowed_host(host)
-
-    def test_global_limits(self):
-        limiter = icmp.CheckLimiter()
-        with ExitStack() as stack:
-            for host in ("first", "second"):
-                stack.enter_context(limiter.reserve(host))
-            with self.assertRaises(HTTPException):
-                stack.enter_context(limiter.reserve("third"))
-        for i in range(10):
-            with limiter.reserve(str(i)):
-                pass
-        with self.assertRaises(HTTPException):
-            with limiter.reserve("new"):
-                pass

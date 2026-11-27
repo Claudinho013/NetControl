@@ -8,12 +8,16 @@ import subprocess
 import sys
 import time
 import unittest
+from contextlib import contextmanager
+from datetime import timedelta
 from http.client import HTTPConnection
 from pathlib import Path
 from urllib.parse import urlencode
 from uuid import uuid4
 
 import psycopg
+from sqlalchemy import URL, create_engine, func, update
+from sqlalchemy.orm import Session
 
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 DEVICES = "/api/v1/devices"
@@ -118,6 +122,25 @@ class DatabaseApiCase(unittest.TestCase):
 
     def create(self, **changes):
         return self.request("POST", DEVICES, 201, {**self.body, **changes})
+
+    @contextmanager
+    def isolated_session(self):
+        env = self.env
+        url = URL.create("postgresql+psycopg", username=env["POSTGRES_USER"],
+                         password=env["POSTGRES_PASSWORD"], host=env["POSTGRES_HOST"],
+                         port=int(env["POSTGRES_PORT"]), database=self.database)
+        engine = create_engine(url)
+        try:
+            with Session(engine) as db:
+                yield db
+        finally:
+            engine.dispose()
+
+    def age_admissions(self):
+        # Advance the minute window only inside the fixture-owned test database.
+        from app.models import IcmpAdmission
+        with self.isolated_session() as db, db.begin():
+            db.execute(update(IcmpAdmission).values(started_at=func.now() - timedelta(minutes=2)))
 
     def page(self, **filters):
         query = urlencode({"name": self.marker.upper(), **filters})

@@ -154,12 +154,63 @@ A paginação usa offset 0 e limite 20 por padrão, máximo 100. O histórico us
 ordem decrescente de instante e UUID. Excluir o dispositivo exclui seu histórico
 na mesma transação (`ON DELETE CASCADE`).
 
-Por processo são permitidos dois checks simultâneos, até doze inícios por minuto
-e um início a cada dez segundos por IP. Excesso retorna 429. Os limites são
-locais ao worker e reiniciam junto com ele. O acesso a hosts autorizados depende
-também das rotas do sistema; configure os CIDRs conforme as sub-redes reais do
-laboratório. Autorização por operador e limites compartilhados serão necessários
-antes de operar com exposição em rede ou múltiplos workers.
+Os limites de ICMP são compartilhados entre API e worker pelo PostgreSQL: até duas
+verificações em andamento, doze inícios por minuto e um início por IP a cada dez
+segundos. Excesso retorna 429 ao cliente manual. Mantenha o acesso da API em loopback.
+
+### Worker periódico independente
+
+Por padrão, o worker está desabilitado. A API continua oferecendo o check manual.
+A partir de `backend`, com o mesmo ambiente e a mesma configuração do banco usados
+pela API, aplique as migrations e inicie o processo como usuário comum:
+
+```bash
+.venv/bin/alembic upgrade head
+MONITORING_ENABLED=true .venv/bin/python -m app.workers.monitoring_worker
+```
+
+A saída de erro contém um objeto JSON por linha. Acompanhe no terminal ou
+redirecione com `2>worker.log` e acompanhe com `tail -f worker.log`. Pare com
+Ctrl+C ou SIGTERM. O processo para de receber trabalho, aguarda o lote aceito
+e libera os recursos. Reiniciar a API é independente de iniciar ou parar o worker.
+Ao atualizar uma instalação anterior, reinicie a API com a nova versão antes
+de habilitar o worker, para que todos os processos usem o mesmo controle.
+
+| Variável | Padrão | Valores |
+|---|---:|---|
+| MONITORING_ENABLED | false | true / false |
+| MONITORING_INTERVAL_SECONDS | 60 | 30–86400 s |
+| MONITORING_CONCURRENCY | 2 | 1–2; use a mesma configuração em todos os processos |
+| MONITORING_POLL_SECONDS | 3 | 1–300 s entre lotes |
+| MONITORING_BACKOFF_INITIAL_SECONDS | 2 | 1–300 s |
+| MONITORING_BACKOFF_MAX_SECONDS | 60 | 1–3600 s, pelo menos a espera inicial |
+
+O intervalo é uma frequência desejada. O worker consulta apenas dispositivos
+habilitados sem resultado recente, manual ou automático. Busca no máximo um
+lote por rodada e percorre os UUIDs com um cursor. Para cadastros com o mesmo
+IP prioriza o histórico mais antigo, começando por quem nunca foi verificado.
+Cada execução grava um resultado atual; períodos perdidos não geram uma fila
+de reposição. Probes manuais também consomem capacidade. O limite de 12 inícios
+por minuto, por exemplo, impede verificar 30 equipamentos a cada minuto.
+Resultados `offline` e `unknown` também contam para a próxima rodada.
+
+Uma transação curta serializa a admissão. Dois tipos de advisory lock de
+**sessão** protegem o endereço e a vaga global até o fim da operação. Durante
+o ping há uma conexão reservada por verificação ativa, sem transação aberta.
+A tabela `icmp_admissions` reutiliza no máximo 12 registros com os inícios
+recentes; isso preserva os limites de frequência mesmo se ambos os processos
+reiniciarem. Se uma sessão desaparecer, o PostgreSQL libera os locks. Uma
+vaga interrompida tem ainda uma guarda persistente de dez segundos, superior
+ao prazo externo do ping. API e worker precisam apontar ao mesmo banco e
+usar conexões com afinidade de sessão (pooling por transação é incompatível).
+
+Na indisponibilidade do banco, a espera dobra até o teto configurado. O worker
+retoma a consulta após a recuperação. O log identifica transições, quantidade
+pendente, dispositivo, resultado, duração e recusas. Consulte os resultados
+pelos mesmos GETs de histórico e última verificação descritos acima.
+As redes autorizadas continuam configuradas por `ICMP_ALLOWED_NETWORKS`, com
+padrão exclusivo de loopback. O worker não descobre destinos nem autentica
+operadores. Mantenha os mesmos CIDRs na API e no worker.
 
 ### Testes do monitoramento e do CRUD
 

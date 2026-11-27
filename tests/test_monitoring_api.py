@@ -1,11 +1,9 @@
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi import HTTPException
-from sqlalchemy import URL, create_engine, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import func, select
 
 from app.models import DeviceCheck
 from app.schemas.device_check import IcmpResult
@@ -36,27 +34,14 @@ class MonitoringApiTests(DatabaseApiCase):
         self.assertEqual(self.request("GET", path + "/checks", 200)["items"], [result])
         self.request("POST", path + "/check", 429)
 
-    @contextmanager
-    def isolated_session(self):
-        env = self.env
-        url = URL.create("postgresql+psycopg", username=env["POSTGRES_USER"],
-                         password=env["POSTGRES_PASSWORD"], host=env["POSTGRES_HOST"],
-                         port=int(env["POSTGRES_PORT"]), database=self.database)
-        engine = create_engine(url)
-        try:
-            with Session(engine) as db:
-                yield db
-        finally:
-            engine.dispose()
-
     def test_status_pagination_and_cascade(self):
         device = self.create(ip_address="127.0.0.1")
         path = f"{DEVICES}/{device['id']}"
         records = []
         for status, received in [("online", 2), ("offline", 0), ("unknown", None)]:
             result = IcmpResult(status=status, packets_received=received)
-            with self.isolated_session() as db, patch.object(icmp_service, "ping", return_value=result), \
-                    patch.object(icmp_service, "limiter", icmp_service.CheckLimiter()):
+            self.age_admissions()
+            with self.isolated_session() as db, patch.object(icmp_service, "ping", return_value=result):
                 records.append(monitoring_service.check_device(db, device["id"]))
             current = self.request("GET", path, 200)
             self.assertEqual(current["status"], status)
@@ -83,8 +68,8 @@ class MonitoringApiTests(DatabaseApiCase):
                         self.request("PATCH", path, 200, {"ip_address": "192.0.2.9"})
                     return IcmpResult(status="online", packets_received=4)
 
+                self.age_admissions()
                 with patch.object(icmp_service, "ping", side_effect=change_device), \
-                        patch.object(icmp_service, "limiter", icmp_service.CheckLimiter()), \
                         self.assertRaises(HTTPException) as exc:
                     monitoring_service.check_device(db, device["id"])
             self.assertEqual(exc.exception.status_code, expected)
