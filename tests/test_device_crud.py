@@ -23,7 +23,7 @@ def docker(*args, env=None):
     return subprocess.check_output(["docker", *args], env=env, text=True).strip()
 
 
-class DeviceCrudTests(unittest.TestCase):
+class DatabaseApiCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         env = {
@@ -33,14 +33,22 @@ class DeviceCrudTests(unittest.TestCase):
             "POSTGRES_PASSWORD": secrets.token_urlsafe(32),
             "POSTGRES_DB": "crud_test",
         }
-        container = docker(
-            "run", "-d", "--rm", "--pull=never", "-p", "127.0.0.1::5432",
-            "--tmpfs", "/var/lib/postgresql/data",
-            "-e", "POSTGRES_PASSWORD", "-e", "POSTGRES_USER", "-e", "POSTGRES_DB",
-            "postgres:17", env=env,
-        )
-        cls.addClassCleanup(docker, "stop", container)
-        env["POSTGRES_PORT"] = docker("port", container, "5432/tcp").split(":")[-1]
+        shared_server = os.environ.get("NETCONTROL_TEST_DATABASE_MODE") == "temporary"
+        if shared_server:
+            from app.core.config import settings
+
+            env.update(POSTGRES_HOST=settings.POSTGRES_HOST, POSTGRES_PORT=str(settings.POSTGRES_PORT),
+                       POSTGRES_USER=settings.POSTGRES_USER, POSTGRES_PASSWORD=settings.POSTGRES_PASSWORD,
+                       POSTGRES_DB="netcontrol_test_" + uuid4().hex)
+        else:
+            container = docker(
+                "run", "-d", "--rm", "--pull=never", "-p", "127.0.0.1::5432",
+                "--tmpfs", "/var/lib/postgresql/data",
+                "-e", "POSTGRES_PASSWORD", "-e", "POSTGRES_USER", "-e", "POSTGRES_DB",
+                "postgres:17", env=env,
+            )
+            cls.addClassCleanup(docker, "stop", container)
+            env["POSTGRES_PORT"] = docker("port", container, "5432/tcp").split(":")[-1]
         for _ in range(100):
             try:
                 cls.admin = psycopg.connect(
@@ -54,6 +62,13 @@ class DeviceCrudTests(unittest.TestCase):
         else:
             raise RuntimeError("Test PostgreSQL did not start")
         cls.addClassCleanup(cls.admin.close)
+        cls.database = env["POSTGRES_DB"]
+        if shared_server:
+            name = psycopg.sql.Identifier(cls.database)
+            cls.admin.execute(psycopg.sql.SQL("CREATE DATABASE {}").format(name))
+            cls.addClassCleanup(cls.admin.execute, psycopg.sql.SQL("DROP DATABASE {}").format(name))
+        env["ICMP_ALLOWED_NETWORKS"] = '["127.0.0.1/32","::1/128"]'
+        cls.env = env
         subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"],
                        cwd=BACKEND, env=env, check=True)
 
@@ -81,7 +96,7 @@ class DeviceCrudTests(unittest.TestCase):
 
     @classmethod
     def http(cls, method, path, payload=None):
-        conn = HTTPConnection("127.0.0.1", cls.port, timeout=5)
+        conn = HTTPConnection("127.0.0.1", cls.port, timeout=12)
         try:
             body = None if payload is None else json.dumps(payload)
             conn.request(method, path, body, {"Content-Type": "application/json"})
@@ -108,6 +123,8 @@ class DeviceCrudTests(unittest.TestCase):
         query = urlencode({"name": self.marker.upper(), **filters})
         return self.request("GET", f"{DEVICES}?{query}", 200)
 
+
+class DeviceCrudTests(DatabaseApiCase):
     def test_health_and_openapi(self):
         self.assertEqual(self.request("GET", "/", 200)["application"], "NetControl")
         self.assertEqual(self.request("GET", "/health", 200)["status"], "healthy")
@@ -174,21 +191,24 @@ class DeviceCrudTests(unittest.TestCase):
     def test_database_outage_and_recovery(self):
         device = self.create()
         path = f"{DEVICES}/{device['id']}"
-        self.admin.execute("ALTER DATABASE crud_test ALLOW_CONNECTIONS false")
+        self.admin.execute(psycopg.sql.SQL("ALTER DATABASE {} ALLOW_CONNECTIONS false").format(
+            psycopg.sql.Identifier(self.database)))
         try:
             self.admin.execute(
-                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'crud_test'"
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s", (self.database,)
             )
             for method, target, payload in [
                 ("GET", DEVICES, None), ("POST", DEVICES, self.body), ("GET", path, None),
                 ("PATCH", path, {"name": self.marker}), ("DELETE", path, None),
-                ("GET", "/health/database", None),
+                ("GET", "/health/database", None), ("POST", path + "/check", None),
+                ("GET", path + "/checks", None), ("GET", path + "/checks/latest", None),
             ]:
                 self.assertEqual(self.request(method, target, 503, payload),
                                  {"detail": "Database unavailable"})
             self.request("GET", "/health", 200)
         finally:
-            self.admin.execute("ALTER DATABASE crud_test ALLOW_CONNECTIONS true")
+            self.admin.execute(psycopg.sql.SQL("ALTER DATABASE {} ALLOW_CONNECTIONS true").format(
+                psycopg.sql.Identifier(self.database)))
         self.assertEqual(self.request("GET", path, 200), device)
         self.request("GET", "/health/database", 200)
 

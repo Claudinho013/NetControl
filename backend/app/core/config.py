@@ -1,3 +1,4 @@
+from ipaddress import IPv4Network, IPv6Network
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -13,6 +14,9 @@ class Settings(BaseSettings):
     POSTGRES_PASSWORD: str
     POSTGRES_PORT: int = 5432
     POSTGRES_HOST: str = "127.0.0.1"
+    ICMP_ALLOWED_NETWORKS: list[IPv4Network | IPv6Network] = [
+        IPv4Network("127.0.0.1/32"), IPv6Network("::1/128"),
+    ]
 
     model_config = SettingsConfigDict(
         env_file=ROOT_DIR / ".env",
