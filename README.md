@@ -82,3 +82,23 @@ em redes próprias ou devidamente autorizadas.
 ## Status
 
 Projeto em fase inicial de desenvolvimento.
+
+## API local de dispositivos
+
+A partir de `backend`, execute `.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000`.
+O Swagger está em `http://127.0.0.1:8000/docs` e o inventário em `/api/v1/devices`.
+Mantenha o serviço em loopback nesta etapa. Autenticação e autorização serão implementadas
+antes de expor a API em rede.
+
+### Testes de integração do CRUD
+
+Na raiz do projeto, com o Docker local em execução e a imagem `postgres:17` disponível, execute:
+
+```bash
+backend/.venv/bin/python -m unittest discover -s tests -p 'test_device_crud.py' -v
+```
+
+A suíte cria um PostgreSQL descartável com armazenamento em memória, senha aleatória
+e porta exclusiva em loopback. Aplica as migrations e inicia uma instância própria do Uvicorn.
+O teste de recuperação bloqueia e restabelece conexões somente nesse banco.
+Ao término, a suíte encerra a API de teste e o container criado pela execução.
