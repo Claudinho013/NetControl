@@ -1,0 +1,45 @@
+# Variáveis de ambiente e credenciais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# Node.js e React
+node_modules/
+dist/
+build/
+.next/
+coverage/
+
+# Banco de dados
+*.db
+*.sqlite3
+postgres_data/
+
+# Redes e segurança
+*.pcap
+*.pcapng
+
+# Logs e arquivos temporários
+*.log
+*.tmp
+logs/
+
+# IDE e editores
+.vscode/
+.idea/
+
+# SIstema operacional
+.DS_Store
+Thumbs.db
