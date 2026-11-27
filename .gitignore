@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+.aws/
 *.pem
 *.key
 secrets/
