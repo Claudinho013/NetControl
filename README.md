@@ -226,3 +226,71 @@ Nesse modo a suíte cria bancos com nomes aleatórios, aplica as migrations e
 descarta exclusivamente os bancos que criou. A simulação de indisponibilidade
 atinge somente o banco de teste. O tráfego ICMP real usa apenas os loopbacks IPv4
 e IPv6. Perda e erros de execução são simulados.
+
+### Estatísticas para o dashboard
+
+As consultas abaixo são de leitura e aparecem na tag **Statistics** do Swagger.
+Usam o inventário e os checks já gravados por verificações manuais ou pelo worker.
+A consulta de indicadores não dispara tráfego ICMP.
+
+| GET em `/api/v1` | Resposta |
+|---|---|
+| `/statistics/overview` | Inventário atual, resumo histórico, janela e instante de geração. |
+| `/devices/{device_id}/statistics` | Identificação, estado atual, última resposta e métricas do dispositivo. |
+| `/statistics/timeseries` | Série de todo o inventário. |
+| `/devices/{device_id}/statistics/timeseries` | Série de um dispositivo. |
+| `/statistics/device-types` | Lista dos nove valores de `DeviceType` com suas contagens atuais, inclusive zero. |
+
+Nas quatro rotas históricas, `period` aceita `1h`, `24h` (padrão), `7d` e `30d`.
+A janela UTC inclui `start` e exclui `end`. Nas séries, `interval` aceita `5m`,
+`15m`, `1h` (padrão) e `1d`. Cada ponto é identificado pelo início do intervalo
+no relógio UTC, em ordem crescente. O primeiro e o último podem conter apenas
+parte de um intervalo. Um dia móvel dividido em horas pode cruzar 25 intervalos.
+O limite é de 1.000 pontos por requisição; uma combinação maior retorna 422.
+Dispositivo inexistente retorna 404 e banco indisponível retorna 503.
+
+```bash
+curl -sS 'http://127.0.0.1:8000/api/v1/statistics/overview?period=7d'
+curl -sS 'http://127.0.0.1:8000/api/v1/statistics/timeseries?period=24h&interval=15m'
+```
+
+Exemplo de overview (valores ilustrativos):
+
+```json
+{
+  "window": {"period": "1h", "start": "2026-01-01T09:00:00Z", "end": "2026-01-01T10:00:00Z"},
+  "generated_at": "2026-01-01T10:00:00Z",
+  "inventory": {"devices": 2, "online": 1, "offline": 0, "unknown": 1, "monitoring_enabled": 1, "monitoring_disabled": 1, "never_checked": 1},
+  "history": {"checks": 4, "online": 2, "offline": 1, "unknown": 1, "availability_pct": 66.667, "latency_avg_ms": 13, "packet_loss_pct": 42.857}
+}
+```
+
+`inventory` descreve os registros atuais. Desabilitar o monitoramento preserva o
+status armazenado. `never_checked` conta dispositivos sem nenhum check em todo
+o histórico disponível. Já `history` conta verificações dentro da janela,
+inclusive as de equipamentos atualmente desabilitados. `last_seen_at` representa
+a última resposta registrada e pode ser anterior à janela.
+
+| Indicador | Cálculo |
+|---|---|
+| Disponibilidade observada (%) | `100 × online / (online + offline)`. Cada check tem o mesmo peso; `unknown` é contado separadamente. |
+| Perda agregada (%) | `100 × (Σ enviados − Σ recebidos) / Σ enviados`. Entram pares completos com enviados > 0 e 0 ≤ recebidos ≤ enviados. |
+| RTT médio (ms) | `Σ(latência média do check × recebidos) / Σ recebidos`, usando apenas pares válidos com respostas e média registrada. |
+| RTT mínimo e máximo (ms) | Menor mínimo e maior máximo disponíveis nos checks com contagens válidas e ao menos uma resposta. |
+
+Nos detalhes individuais, `valid_samples` conta checks online + offline;
+`packet_samples` e `latency_samples` informam quantos contribuíram para a perda e
+a média de RTT, respectivamente. Os totais de pacotes somam apenas os pares válidos.
+Percentuais e tempos são números JSON com até três casas decimais. As razões
+são calculadas com aritmética decimal e arredondadas no PostgreSQL ao final
+(empates afastados de zero). Sem denominador válido, o indicador retorna `null`.
+Num intervalo vazio, as contagens são zero e as métricas ficam nulas:
+
+```json
+{"timestamp":"2026-01-01T09:00:00Z","checks":0,"online":0,"offline":0,"unknown":0,"availability_pct":null,"latency_avg_ms":null,"packet_loss_pct":null}
+```
+
+A disponibilidade é a fração de **amostras observadas** com resposta. Ela não
+mede tempo exato de atividade nem constitui um SLA. Dispositivos verificados
+mais vezes contribuem com mais amostras para o agregado global. O histórico
+excluído em cascata junto com um dispositivo deixa de participar dos indicadores.
