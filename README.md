@@ -294,3 +294,69 @@ A disponibilidade é a fração de **amostras observadas** com resposta. Ela nã
 mede tempo exato de atividade nem constitui um SLA. Dispositivos verificados
 mais vezes contribuem com mais amostras para o agregado global. O histórico
 excluído em cascata junto com um dispositivo deixa de participar dos indicadores.
+
+## Frontend local
+
+O frontend em `frontend/` usa React, TypeScript strict, Vite e Tailwind CSS 4
+com o plugin `@tailwindcss/vite`. React Router organiza as páginas, TanStack
+Query gerencia consultas e Lucide fornece os ícones. Recharts está instalado
+para a etapa dos gráficos. O dashboard inicial apresenta o resultado real de
+`GET /health`; a verificação do PostgreSQL possui endpoint próprio.
+
+### Instalação e execução
+
+Ambiente validado com Node.js 22.22.1 e npm 9.2.0. Em um terminal na raiz do
+projeto, inicie a API com o ambiente virtual já configurado:
+
+```bash
+cd backend
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Em outro terminal, também a partir da raiz:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Acesse `http://127.0.0.1:5173`. O Swagger da API está em
+`http://127.0.0.1:8000/docs`. Os servidores devem permanecer em loopback.
+O navegador solicita URLs relativas; o proxy do Vite encaminha `/health` e
+`/api/v1`, incluindo seus subcaminhos, ao backend em `127.0.0.1:8000`.
+A configuração padrão dispensa um arquivo de ambiente e mudanças em CORS.
+
+Para usar uma base diferente, copie `frontend/.env.example` para
+`frontend/.env.local`, defina `VITE_API_BASE_URL` e reinicie o Vite.
+Use a origem da API sem o sufixo `/api/v1`. Uma base em outra origem exige
+que ela permita explicitamente a origem do frontend. Variáveis `VITE_` são
+públicas no bundle e devem conter somente configuração pública. Ao servir
+`dist/` fora do Vite, configure o proxy de mesma origem e fallback das rotas
+do React Router para `index.html`.
+
+### Organização
+
+| Diretório em `frontend/src` | Responsabilidade |
+|---|---|
+| `app/` | Router, providers e políticas do cache. |
+| `components/layout/` | Navegação compartilhada e menu responsivo. |
+| `features/dashboard/` | Verificação de comunicação e acesso aos módulos. |
+| `pages/` | Páginas em preparação e página 404. |
+| `lib/`, `services/` | Transporte HTTP com fetch e contrato validado de saúde da API. |
+| `styles/` | Tailwind, tokens de tema e estilos responsivos. |
+
+As rotas locais são `/`, `/devices`, `/devices/:deviceId`, `/monitoring` e
+`/settings`. A página inicial atualiza a saúde a cada 15 segundos enquanto
+ativa e permite atualização manual. O cliente HTTP aceita cancelamento e usa
+timeout de 8 segundos. Consultas podem repetir uma vez em falha transitória;
+mutações têm repetição automática desabilitada.
+
+### Qualidade e build
+
+Em `frontend/`, use `npm run typecheck`, `npm run lint` e
+`npm run format:check`. O comando `npm run format` aplica o Prettier.
+`npm run build` verifica os tipos e gera `dist/`; `npm run preview` serve
+esse build em `http://127.0.0.1:4173` para conferência local.
+O lockfile fixa as versões para `npm ci`. Artefatos de build, dependências e
+arquivos de ambiente locais são ignorados pelo Git.
