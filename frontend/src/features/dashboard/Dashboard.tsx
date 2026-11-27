@@ -1,168 +1,193 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Activity,
-  ChevronRight,
-  CircuitBoard,
   Clock3,
-  DatabaseZap,
-  Link2,
-  LoaderCircle,
+  Hourglass,
   RefreshCw,
-  Router,
-  Server,
-  Settings2,
-  Terminal,
+  Signal,
+  Waves,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { fetchHealth } from '@/services/health'
+import { Button } from '@/components/ui/controls'
+import {
+  ErrorState,
+  MetricCard,
+  PageHeader,
+  Skeleton,
+} from '@/components/ui/display'
+import {
+  fetchDeviceTypes,
+  fetchOverview,
+  fetchTimeseries,
+} from '@/services/statistics'
+import { periods, type Period } from '@/types/statistics'
+import { TrendChart } from './TrendChart'
+import { Coverage, StatusPanel, TypesPanel } from './InventoryPanels'
+import { ModuleDirectory } from './ModuleDirectory'
+import './dashboard.css'
 
-const modules = [
-  {
-    to: '/devices',
-    title: 'Dispositivos',
-    description: 'Inventário de equipamentos de rede.',
-    icon: Router,
-  },
-  {
-    to: '/monitoring',
-    title: 'Monitoramento',
-    description: 'Verificações e histórico ICMP.',
-    icon: Activity,
-  },
-  {
-    to: '/settings',
-    title: 'Configurações',
-    description: 'Preferências do ambiente local.',
-    icon: Settings2,
-  },
-]
-
-function ConnectionArt() {
-  return (
-    <div className="art" aria-hidden="true">
-      <div className="trace t1" />
-      <div className="trace t2" />
-      <div className="trace t3" />
-      <div className="stack">
-        <i />
-        <i />
-        <i />
-        <b>
-          <CircuitBoard size={44} />
-        </b>
-      </div>
-    </div>
-  )
+const poll = {
+  refetchInterval: 30_000,
+  staleTime: 30_000,
+  refetchIntervalInBackground: false,
 }
-
+const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 })
+function metric(n: number | null, unit: string) {
+  return n === null ? 'No data' : number.format(n) + unit
+}
 export function Dashboard() {
-  const health = useQuery({
-    queryKey: ['api', 'health'],
-    queryFn: ({ signal }) => fetchHealth(signal),
-    refetchInterval: 15_000,
+  const [period, setPeriod] = useState<Period>('24h')
+  const overview = useQuery({
+    ...poll,
+    queryKey: ['statistics', 'overview', period],
+    queryFn: ({ signal }) => fetchOverview(period, signal),
   })
-  const pending = health.isPending
-  const online = health.isSuccess
-  const state = pending ? 'pending' : online ? 'online' : 'offline'
-  const checked = Math.max(health.dataUpdatedAt, health.errorUpdatedAt)
+  const series = useQuery({
+    ...poll,
+    queryKey: ['statistics', 'timeseries', period],
+    queryFn: ({ signal }) => fetchTimeseries(period, signal),
+  })
+  const types = useQuery({
+    ...poll,
+    queryKey: ['statistics', 'device-types'],
+    queryFn: ({ signal }) => fetchDeviceTypes(signal),
+  })
+  const queries = [overview, series, types]
+  const busy = queries.some((q) => q.isFetching)
+  const failed = queries.filter((q) => q.isError || q.isPaused)
+  const stale = failed.some((q) => q.data !== undefined)
+  const refresh = () => {
+    for (const q of queries) void q.refetch({ cancelRefetch: false })
+  }
+  const history = overview.data?.history
+  const inventory = overview.data?.inventory
+  const updated = Math.min(...queries.map((q) => q.dataUpdatedAt))
   return (
-    <>
-      <div className="page-intro">
-        <div>
-          <h1>Dashboard</h1>
-          <p>Visão geral do seu ambiente de rede.</p>
+    <div className="dashboard">
+      <PageHeader
+        title="Network overview"
+        description="Network inventory and observed monitoring performance."
+        action={
+          <div className="dash-actions">
+            <div
+              className="switcher periods"
+              role="group"
+              aria-label="Analysis period"
+            >
+              {periods.map((p) => (
+                <button
+                  key={p}
+                  aria-pressed={period === p}
+                  onClick={() => setPeriod(p)}
+                >
+                  {p}
+                </button>
+              ))}
+            </div>
+            <Button
+              className="refresh"
+              disabled={busy || queries.some((q) => q.isPaused)}
+              onClick={refresh}
+            >
+              <RefreshCw size={15} />
+              Refresh
+            </Button>
+          </div>
+        }
+      />
+      {!!failed.length && (
+        <div className="dash-warning">
+          <ErrorState>
+            {stale
+              ? 'Stale data · Refresh failed. Last successful results are shown where available.'
+              : 'Statistics unavailable. Check the API and database connection.'}
+          </ErrorState>
         </div>
-        <button
-          className="refresh"
-          disabled={health.isFetching}
-          onClick={() => void health.refetch()}
-        >
-          <RefreshCw size={16} className={health.isFetching ? 'spin' : ''} />
-          {health.isFetching ? 'Verificando' : 'Atualizar'}
-        </button>
+      )}
+      <div className="section-label">
+        <h2>Period summary</h2>
+        <span>
+          <Clock3 size={13} />
+          {updated
+            ? `Last updated ${new Date(updated).toLocaleTimeString('en-GB')}`
+            : 'Awaiting update'}
+        </span>
       </div>
-      <section
-        className={'panel health ' + state}
-        aria-labelledby="health-title"
-      >
-        <div className="panel-head">
-          <h2 id="health-title">
-            <Link2 size={18} />
-            Conectividade
-          </h2>
-          <code>GET /health</code>
-        </div>
-        <div className="hero">
-          <div className="status-copy" role="status">
-            <span className="status-chip">
-              {pending ? <LoaderCircle size={13} className="spin" /> : <i />}
-              {pending ? 'Consultando' : online ? 'Online' : 'Indisponível'}
-            </span>
-            <h3>
-              {pending
-                ? 'Verificando conexão'
-                : online
-                  ? 'API conectada'
-                  : 'API indisponível'}
-            </h3>
-            <p>
-              {pending
-                ? 'Aguardando a resposta do backend local.'
-                : online
-                  ? 'O backend está respondendo às requisições.'
-                  : (health.error?.message ??
-                    'A comunicação com o backend falhou.')}
-            </p>
+      <dl className="summary-grid">
+        {[
+          {
+            label: 'Observed Availability',
+            value: history && metric(history.availability_pct, '%'),
+            icon: <Signal />,
+            tone: 'green',
+          },
+          {
+            label: 'Average latency',
+            value: history && metric(history.latency_avg_ms, ' ms'),
+            icon: <Activity />,
+            tone: 'blue',
+          },
+          {
+            label: 'Packet loss',
+            value: history && metric(history.packet_loss_pct, '%'),
+            icon: <Waves />,
+            tone: 'amber',
+          },
+          {
+            label: 'Total checks',
+            value: history && number.format(history.checks),
+            icon: <Hourglass />,
+            tone: 'violet',
+          },
+        ].map((m) => (
+          <div key={m.label} className={'panel summary ' + m.tone}>
+            <MetricCard
+              label={m.label}
+              icon={m.icon}
+              value={
+                m.value ??
+                (overview.isError || overview.isPaused ? (
+                  'Unavailable'
+                ) : (
+                  <Skeleton label={'Loading ' + m.label} />
+                ))
+              }
+            />
           </div>
-          <ConnectionArt />
-        </div>
-        <dl className="details">
-          <div>
-            <dt>
-              <Server />
-              Serviço
-            </dt>
-            <dd>{online ? health.data.service : '—'}</dd>
-          </div>
-          <div>
-            <dt>
-              <Terminal />
-              Protocolo
-            </dt>
-            <dd>HTTP REST</dd>
-          </div>
-          <div>
-            <dt>
-              <Clock3 />
-              Última verificação
-            </dt>
-            <dd>
-              {checked ? new Date(checked).toLocaleTimeString('pt-BR') : '—'}
-            </dd>
-          </div>
-        </dl>
-      </section>
-      <section className="modules">
-        <h2>Módulos do workspace</h2>
-        <div className="module-grid">
-          {modules.map(({ to, title, description, icon: Icon }) => (
-            <Link key={to} to={to} className="module">
-              <div className="module-top">
-                <span className="module-icon">
-                  <Icon size={22} />
-                </span>
-                <ChevronRight size={16} />
-              </div>
-              <h3>{title}</h3>
-              <p>{description}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <p className="health-note">
-        <DatabaseZap size={15} />O status de conexão indica a disponibilidade da
-        API. A saúde do banco é verificada separadamente.
+        ))}
+      </dl>
+      <div className="dash-charts">
+        <TrendChart
+          series={series.data}
+          failed={series.isError || series.isPaused}
+        />
+        <StatusPanel
+          inventory={inventory}
+          failed={overview.isError || overview.isPaused}
+        />
+      </div>
+      <div className="section-label">
+        <h2>Current inventory</h2>
+        <span>Independent of selected period</span>
+      </div>
+      <div className="inventory-grid">
+        <TypesPanel
+          items={types.data}
+          failed={types.isError || types.isPaused}
+        />
+        <Coverage
+          inventory={inventory}
+          failed={overview.isError || overview.isPaused}
+        />
+      </div>
+      <p className="metric-note">
+        Availability reflects observed ICMP samples. An offline result means no
+        echo reply was received.
       </p>
-    </>
+      <details className="directory-fold">
+        <summary>Module directory</summary>
+        <ModuleDirectory />
+      </details>
+    </div>
   )
 }

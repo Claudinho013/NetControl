@@ -18,7 +18,7 @@ export function fetchHealth(signal: AbortSignal) {
         !('service' in value) ||
         typeof value.service !== 'string'
       ) {
-        throw new ApiError('Resposta inesperada do endpoint de saúde.')
+        throw new ApiError('Unexpected response from the health endpoint.')
       }
       return { status: value.status, service: value.service }
     },

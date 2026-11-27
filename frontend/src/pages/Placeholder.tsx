@@ -1,6 +1,5 @@
-import { Construction, LayoutDashboard } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-
+import { Card, EmptyState, PageHeader } from '@/components/ui/display'
 export function Placeholder({
   title,
   details = false,
@@ -11,30 +10,30 @@ export function Placeholder({
   const { deviceId } = useParams()
   return (
     <>
-      <h1>{title}</h1>
-      <section className="panel placeholder">
-        <Construction size={30} />
-        <h2>Página em preparação</h2>
-        {details && (
+      <PageHeader title={title} />
+      <Card>
+        <EmptyState title="Coming Soon">
           <p>
-            Dispositivo <code>{deviceId}</code>
+            {details
+              ? `Device details for ${deviceId} are in development.`
+              : `The ${title} interface is in development.`}
           </p>
-        )}
-        <Link to="/">Voltar ao dashboard</Link>
-      </section>
+          <Link to="/">Back to Overview</Link>
+        </EmptyState>
+      </Card>
     </>
   )
 }
-
 export function NotFound() {
   return (
     <>
-      <h1>Página não encontrada</h1>
-      <section className="panel placeholder">
-        <LayoutDashboard />
-        <p>Este endereço não existe no console.</p>
-        <Link to="/">Voltar ao dashboard</Link>
-      </section>
+      <PageHeader title="Page not found" />
+      <Card>
+        <EmptyState title="404">
+          <p>This address does not exist in the workspace.</p>
+          <Link to="/">Back to Overview</Link>
+        </EmptyState>
+      </Card>
     </>
   )
 }

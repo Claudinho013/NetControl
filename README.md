@@ -299,9 +299,8 @@ excluído em cascata junto com um dispositivo deixa de participar dos indicadore
 
 O frontend em `frontend/` usa React, TypeScript strict, Vite e Tailwind CSS 4
 com o plugin `@tailwindcss/vite`. React Router organiza as páginas, TanStack
-Query gerencia consultas e Lucide fornece os ícones. Recharts está instalado
-para a etapa dos gráficos. O dashboard inicial apresenta o resultado real de
-`GET /health`; a verificação do PostgreSQL possui endpoint próprio.
+Query gerencia consultas e Lucide fornece os ícones. Recharts exibe o histórico de latência, disponibilidade observada e perda.
+O cabeçalho consulta `GET /health`; a verificação do PostgreSQL possui endpoint próprio.
 
 ### Instalação e execução
 
@@ -346,11 +345,46 @@ do React Router para `index.html`.
 | `lib/`, `services/` | Transporte HTTP com fetch e contrato validado de saúde da API. |
 | `styles/` | Tailwind, tokens de tema e estilos responsivos. |
 
-As rotas locais são `/`, `/devices`, `/devices/:deviceId`, `/monitoring` e
-`/settings`. A página inicial atualiza a saúde a cada 15 segundos enquanto
+A interface está em inglês. O menu reúne Workspace (Overview, Devices,
+Monitoring, Topology e IPAM), Operations (Security, Alerts, Automation e
+Reports) e System (Settings). Overview usa `/`; os demais módulos usam o
+nome em minúsculas na URL. A rota `/devices/:deviceId` foi preservada.
+Os módulos em preparação abrem páginas **Coming Soon**. O diretório em
+Overview permite pesquisar, filtrar por grupo e paginar essas rotas. A página inicial atualiza a saúde a cada 15 segundos enquanto
 ativa e permite atualização manual. O cliente HTTP aceita cancelamento e usa
 timeout de 8 segundos. Consultas podem repetir uma vez em falha transitória;
 mutações têm repetição automática desabilitada.
+
+### Indicadores do Overview
+
+O Overview consulta `/api/v1/statistics/overview`, `/timeseries` e
+`/device-types` sob o prefixo de estatísticas. O resumo e o histórico usam
+o período escolhido. O inventário representa o estado atual dos dispositivos.
+As combinações período/intervalo são 1h/5m, 24h/1h, 7d/1h e 30d/1d.
+As abas do gráfico reutilizam os pontos já recebidos. Uma lacuna interrompe
+a linha; zero continua sendo uma medição. A biblioteca do gráfico só é
+carregada quando há amostras da métrica selecionada.
+
+O dashboard ativo consulta os indicadores a cada 30 segundos. O botão Refresh
+atualiza as três fontes. Last updated usa a atualização bem-sucedida mais antiga
+entre as três para não dar uma impressão de frescor maior que a real. Em caso
+de erro, dados em cache para o período continuam visíveis com aviso de
+desatualização. A página não solicita checks ICMP.
+
+### Layout e sistema de design
+
+`src/app/navigation.ts` centraliza os módulos usados pelo menu, rotas e
+diretório. A barra lateral fixa pode ser recolhida no desktop. Até 900 px,
+a navegação usa um diálogo modal com contenção nativa de foco e fechamento
+por Escape. O Shell mantém uma consulta de `/health` compartilhada pelo
+cabeçalho e pela página Overview. Somente a comunicação com o FastAPI é medida.
+
+Em `src/components/ui/`, os controles usam botões, campos de texto e seletores
+nativos. A tabela aceita composição com cabeçalhos semânticos; a paginação é
+controlada pela página. Cards, badges, cabeçalhos, métricas e estados de
+carregamento, erro e conteúdo vazio reutilizam os tokens de `src/styles/main.css`.
+Combine texto e cor nos estados operacionais e forneça nomes acessíveis aos
+controles de ícone e campos.
 
 ### Qualidade e build
 

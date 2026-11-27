@@ -26,7 +26,7 @@ export async function request<T>(
     })
     if (!response.ok)
       throw new ApiError(
-        `Falha na requisição (HTTP ${response.status}).`,
+        `Request failed (HTTP ${response.status}).`,
         response.status,
       )
     const raw =
@@ -38,14 +38,14 @@ export async function request<T>(
       try {
         value = JSON.parse(raw)
       } catch {
-        throw new ApiError('A API retornou uma resposta inválida.')
+        throw new ApiError('The API returned an invalid response.')
       }
     }
     return decode(value)
   } catch (error) {
     if (signal?.aborted) throw signal.reason
-    if (timeout.aborted) throw new ApiError('A API não respondeu a tempo.')
+    if (timeout.aborted) throw new ApiError('The API request timed out.')
     if (error instanceof ApiError) throw error
-    throw new ApiError('Não foi possível acessar a API.')
+    throw new ApiError('Unable to reach the API.')
   }
 }

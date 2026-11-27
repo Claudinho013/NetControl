@@ -5,6 +5,8 @@ import { Shell } from '@/components/layout/Shell'
 import { Dashboard } from '@/features/dashboard/Dashboard'
 import { NotFound, Placeholder } from '@/pages/Placeholder'
 
+import { modules } from './navigation'
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -12,21 +14,18 @@ export function App() {
         <Routes>
           <Route element={<Shell />}>
             <Route index element={<Dashboard />} />
-            <Route
-              path="devices"
-              element={<Placeholder title="Dispositivos" />}
-            />
+            {modules
+              .filter((m) => m.to !== '/')
+              .map((m) => (
+                <Route
+                  key={m.to}
+                  path={m.to}
+                  element={<Placeholder title={m.title} />}
+                />
+              ))}
             <Route
               path="devices/:deviceId"
-              element={<Placeholder title="Detalhes do dispositivo" details />}
-            />
-            <Route
-              path="monitoring"
-              element={<Placeholder title="Monitoramento" />}
-            />
-            <Route
-              path="settings"
-              element={<Placeholder title="Configurações" />}
+              element={<Placeholder title="Device details" details />}
             />
             <Route path="*" element={<NotFound />} />
           </Route>
