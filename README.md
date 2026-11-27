@@ -394,3 +394,7 @@ Em `frontend/`, use `npm run typecheck`, `npm run lint` e
 esse build em `http://127.0.0.1:4173` para conferência local.
 O lockfile fixa as versões para `npm ci`. Artefatos de build, dependências e
 arquivos de ambiente locais são ignorados pelo Git.
+
+### Gerenciamento de dispositivos (Devices)
+
+A rota `/devices` permite cadastrar, editar, excluir e verificar dispositivos pela API existente. A pesquisa por nome e os filtros de tipo, status e monitoramento usam paginação no servidor. A exclusão remove também o histórico de verificações. O status representa a última verificação registrada, não uma garantia de disponibilidade atual. Os limites e redes autorizadas para ICMP continuam definidos pelo backend. A tela de detalhes permanece reservada para a próxima etapa.

@@ -82,7 +82,9 @@ export function Shell() {
               {modules
                 .filter((m) => m.group === group)
                 .map(({ to, title, icon: Icon }) => {
-                  const label = title + (to === '/' ? '' : ' — Coming Soon')
+                  const label =
+                    title +
+                    (to === '/' || to === '/devices' ? '' : ' — Coming Soon')
                   return (
                     <NavLink
                       key={to}
@@ -97,7 +99,7 @@ export function Shell() {
                     >
                       <Icon size={17} />
                       <span>{title}</span>
-                      {to !== '/' && (
+                      {to !== '/' && to !== '/devices' && (
                         <Clock3
                           size={12}
                           className="soon-icon"

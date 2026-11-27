@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/app/query'
 import { Shell } from '@/components/layout/Shell'
+import { Devices } from '@/features/devices/Devices'
 import { Dashboard } from '@/features/dashboard/Dashboard'
 import { NotFound, Placeholder } from '@/pages/Placeholder'
 
@@ -14,8 +15,9 @@ export function App() {
         <Routes>
           <Route element={<Shell />}>
             <Route index element={<Dashboard />} />
+            <Route path="devices" element={<Devices />} />
             {modules
-              .filter((m) => m.to !== '/')
+              .filter((m) => m.to !== '/' && m.to !== '/devices')
               .map((m) => (
                 <Route
                   key={m.to}

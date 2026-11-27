@@ -11,10 +11,10 @@ const base = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '')
 
 export async function request<T>(
   path: string,
-  options: RequestInit & { decode: (body: unknown) => T },
+  options: RequestInit & { decode: (body: unknown) => T; timeoutMs?: number },
 ): Promise<T> {
-  const { decode, signal, ...init } = options
-  const timeout = AbortSignal.timeout(8000)
+  const { decode, signal, timeoutMs = 8000, ...init } = options
+  const timeout = AbortSignal.timeout(timeoutMs)
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')

@@ -82,7 +82,9 @@ export function ModuleDirectory() {
                       <td className="group-col">{group}</td>
                       <td>
                         <div className="availability">
-                          <Badge>Coming Soon</Badge>
+                          <Badge>
+                            {to === '/devices' ? 'Available' : 'Coming Soon'}
+                          </Badge>
                           <ChevronRight aria-hidden="true" size={14} />
                         </div>
                       </td>
