@@ -19,6 +19,8 @@ class Settings(BaseSettings):
         IPv4Network("127.0.0.1/32"), IPv6Network("::1/128"),
     ]
 
+    AUTH_COOKIE_SECURE: bool = False
+
     MONITORING_ENABLED: bool = False
     MONITORING_INTERVAL_SECONDS: int = Field(60, ge=30, le=86400)
     MONITORING_CONCURRENCY: int = Field(2, ge=1, le=2)

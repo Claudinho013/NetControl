@@ -407,3 +407,7 @@ histórico paginado inclui todas as verificações, independentemente do períod
 selecionado para os gráficos. As consultas são atualizadas periodicamente e o
 ping manual utiliza os limites existentes no backend. Disponibilidade observada
 não representa SLA. Nenhuma alteração de banco ou dependência é necessária.
+
+## Etapa 14 — autenticação (versão inicial, não validada em integração)
+
+Instale as dependências, aplique `alembic upgrade head` e execute `python -m app.create_admin` no ambiente virtual do backend. Use uma senha exclusiva de pelo menos 12 caracteres. O login utiliza cookies HttpOnly, SameSite Strict e sessões de oito horas. `AUTH_COOKIE_SECURE=true` é obrigatório em implantação HTTPS. Mantenha o ambiente em loopback. O frontend deve utilizar proxy de mesma origem. A limitação global de 20 falhas em cinco minutos pode bloquear temporariamente todos os logins; não é adequada a exposição pública. A API aplica permissões, mas os controles visuais dos dispositivos ainda precisam ser adaptados. Testes anteriores precisam de fixtures autenticadas antes da aprovação desta etapa. Não implantar publicamente.

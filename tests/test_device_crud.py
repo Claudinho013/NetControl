@@ -98,12 +98,20 @@ class DatabaseApiCase(unittest.TestCase):
         else:
             raise RuntimeError("Test API did not start")
 
+        from app.core.auth import digest, hasher, now
+        from app.models.auth import User, LoginSession
+        cls.token = secrets.token_urlsafe(32)
+        with cls().isolated_session() as db, db.begin():
+            db.add(User(username='regression-admin', password_hash=hasher.hash(secrets.token_urlsafe(32)), role='administrator', active=True))
+            db.flush()
+            db.add(LoginSession(digest=digest(cls.token), username='regression-admin', expires=now()+timedelta(hours=2)))
+
     @classmethod
     def http(cls, method, path, payload=None):
         conn = HTTPConnection("127.0.0.1", cls.port, timeout=12)
         try:
             body = None if payload is None else json.dumps(payload)
-            conn.request(method, path, body, {"Content-Type": "application/json"})
+            conn.request(method, path, body, {"Content-Type": "application/json", "X-NetControl-Request": "1", "Cookie": "netcontrol_session=" + getattr(cls, "token", "")})
             response = conn.getresponse()
             raw = response.read()
             return response.status, json.loads(raw) if raw else None

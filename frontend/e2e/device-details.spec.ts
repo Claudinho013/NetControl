@@ -6,7 +6,7 @@ const detail = `${base}/${id}`
 const stamp = '2026-11-30T16:00:00Z'
 const name = 'E2E Test Server'
 
-async function mockApi(page: Page, enabled = true) {
+async function mockApi(page: Page, enabled = true, role = 'administrator') {
   const state = { count: 21, failed: false, missing: false, reads: 0 }
   const device = {
     id,
@@ -33,6 +33,8 @@ async function mockApi(page: Page, enabled = true) {
     const reply = (json: unknown, status = 200) =>
       route.fulfill({ json, status })
     if (path === '/health') return reply({ status: 'healthy', service: 'test' })
+    if (path === '/api/v1/auth/me')
+      return reply({ username: 'test-admin', role })
     if (state.failed) return reply({ detail: 'Unavailable' }, 503)
     if (path === base && route.request().method() === 'GET') {
       return reply({ items: [device], total: 1, offset: 0, limit: 20 })
@@ -203,3 +205,22 @@ test('mobile layout', async ({ page }) => {
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375)
 })
+
+for (const role of ['viewer', 'operator']) {
+  test(`${role} controls match permissions`, async ({ page }) => {
+    await mockApi(page, true, role)
+    await page.goto('/devices')
+    await expect(page.getByRole('link', { name })).toBeVisible()
+    await expect(
+      page.getByRole('button', { name: `Delete ${name}` }),
+    ).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Add device' })).toHaveCount(
+      role === 'viewer' ? 0 : 1,
+    )
+    await page.getByRole('link', { name }).click()
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Run check' })).toHaveCount(
+      role === 'viewer' ? 0 : 1,
+    )
+  })
+}

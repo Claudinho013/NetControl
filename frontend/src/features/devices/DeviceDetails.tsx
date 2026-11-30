@@ -1,3 +1,4 @@
+import { usePermissions } from '@/features/auth/permissions'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -33,6 +34,7 @@ export function DeviceDetails() {
   )
 }
 function Details({ id }: { id: string }) {
+  const { canOperate } = usePermissions()
   const [period, setPeriod] = useState<Period>('24h')
   const [page, setPage] = useState(1)
   const client = useQueryClient()
@@ -99,15 +101,17 @@ function Details({ id }: { id: string }) {
             <Button onClick={refresh} disabled={busy}>
               <RefreshCw size={16} /> {busy ? 'Refreshing…' : 'Refresh'}
             </Button>
-            <Button
-              disabled={
-                !d?.monitoring_enabled || stale || missing || ping.isPending
-              }
-              onClick={() => ping.mutate()}
-            >
-              <Activity size={16} />{' '}
-              {ping.isPending ? 'Checking…' : 'Run check'}
-            </Button>
+            {canOperate && (
+              <Button
+                disabled={
+                  !d?.monitoring_enabled || stale || missing || ping.isPending
+                }
+                onClick={() => ping.mutate()}
+              >
+                <Activity size={16} />{' '}
+                {ping.isPending ? 'Checking…' : 'Run check'}
+              </Button>
+            )}
           </div>
         }
       />

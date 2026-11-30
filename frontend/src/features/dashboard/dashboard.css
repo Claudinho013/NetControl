@@ -310,3 +310,46 @@
     padding: 5px 9px;
   }
 }
+
+.summary-grid {
+  gap: 14px;
+}
+.dashboard .summary {
+  border-top: 2px solid color-mix(in srgb, var(--accent) 65%, var(--color-line));
+}
+.dashboard .summary .metric {
+  padding: 20px;
+}
+.dashboard .summary dd {
+  font-variant-numeric: tabular-nums;
+}
+.chart-heading {
+  padding: 19px 20px;
+}
+.switcher {
+  border-radius: 9px;
+}
+.switcher button {
+  min-height: 32px;
+  border-radius: 6px;
+}
+.plot {
+  height: 260px;
+}
+.directory-fold > summary {
+  padding: 14px 16px;
+  border: 1px solid var(--color-line);
+  border-radius: 9px;
+  background: var(--color-surface);
+}
+@media (max-width: 700px) {
+  .dashboard .summary .metric {
+    padding: 12px;
+  }
+  .summary-grid {
+    gap: 10px;
+  }
+  .plot {
+    height: 220px;
+  }
+}

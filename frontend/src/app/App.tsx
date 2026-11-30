@@ -1,3 +1,4 @@
+import { Auth } from '@/features/auth/Auth'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/app/query'
@@ -12,25 +13,27 @@ import { modules } from './navigation'
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Shell />}>
-            <Route index element={<Dashboard />} />
-            <Route path="devices" element={<Devices />} />
-            {modules
-              .filter((m) => m.to !== '/' && m.to !== '/devices')
-              .map((m) => (
-                <Route
-                  key={m.to}
-                  path={m.to}
-                  element={<Placeholder title={m.title} />}
-                />
-              ))}
-            <Route path="devices/:deviceId" element={<DeviceDetails />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <Auth>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route index element={<Dashboard />} />
+              <Route path="devices" element={<Devices />} />
+              {modules
+                .filter((m) => m.to !== '/' && m.to !== '/devices')
+                .map((m) => (
+                  <Route
+                    key={m.to}
+                    path={m.to}
+                    element={<Placeholder title={m.title} />}
+                  />
+                ))}
+              <Route path="devices/:deviceId" element={<DeviceDetails />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </Auth>
     </QueryClientProvider>
   )
 }

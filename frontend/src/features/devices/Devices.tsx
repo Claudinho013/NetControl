@@ -1,3 +1,4 @@
+import { usePermissions } from '@/features/auth/permissions'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -60,6 +61,7 @@ function message(e: unknown) {
   return e instanceof Error ? e.message : 'Request failed.'
 }
 export function Devices() {
+  const { canOperate, canDelete } = usePermissions()
   const client = useQueryClient()
   const [name, setName] = useState('')
   const [type, setType] = useState('')
@@ -153,16 +155,18 @@ export function Devices() {
         title="Devices"
         description="Manage and monitor your network devices."
         action={
-          <Button
-            disabled={busy}
-            onClick={() => {
-              mutation.reset()
-              setNotice('')
-              setEditor({ input: { ...blank } })
-            }}
-          >
-            <Plus size={16} /> Add device
-          </Button>
+          canOperate ? (
+            <Button
+              disabled={busy}
+              onClick={() => {
+                mutation.reset()
+                setNotice('')
+                setEditor({ input: { ...blank } })
+              }}
+            >
+              <Plus size={16} /> Add device
+            </Button>
+          ) : undefined
         }
       />
       {notice && <p role="status">{notice}</p>}
@@ -172,7 +176,7 @@ export function Devices() {
           uncertain.
         </ErrorState>
       )}
-      {editor && (
+      {canOperate && editor && (
         <Card className="device-editor">
           <h2>{editor.id ? 'Edit device' : 'Add device'}</h2>
           <form onSubmit={submit}>
@@ -398,41 +402,50 @@ export function Devices() {
                       </td>
                       <td>
                         <div className="device-actions">
-                          <IconButton
-                            label={`Check ${d.name}`}
-                            disabled={
-                              busy ||
-                              query.isError ||
-                              !d.monitoring_enabled ||
-                              !!editor
-                            }
-                            onClick={() =>
-                              mutation.mutate({ kind: 'check', id: d.id })
-                            }
-                          >
-                            <Activity size={16} />
-                          </IconButton>
-                          <IconButton
-                            label={`Edit ${d.name}`}
-                            disabled={busy || query.isError || !!editor}
-                            onClick={() => edit(d)}
-                          >
-                            <Pencil size={16} />
-                          </IconButton>
-                          <IconButton
-                            label={`Delete ${d.name}`}
-                            disabled={busy || query.isError || !!editor}
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  `Delete ${d.name} and its entire check history? This cannot be undone.`,
+                          {!canOperate && (
+                            <span className="nc-readonly">Read only</span>
+                          )}
+                          {canOperate && (
+                            <>
+                              <IconButton
+                                label={`Check ${d.name}`}
+                                disabled={
+                                  busy ||
+                                  query.isError ||
+                                  !d.monitoring_enabled ||
+                                  !!editor
+                                }
+                                onClick={() =>
+                                  mutation.mutate({ kind: 'check', id: d.id })
+                                }
+                              >
+                                <Activity size={16} />
+                              </IconButton>
+                              <IconButton
+                                label={`Edit ${d.name}`}
+                                disabled={busy || query.isError || !!editor}
+                                onClick={() => edit(d)}
+                              >
+                                <Pencil size={16} />
+                              </IconButton>
+                            </>
+                          )}
+                          {canDelete && (
+                            <IconButton
+                              label={`Delete ${d.name}`}
+                              disabled={busy || query.isError || !!editor}
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Delete ${d.name} and its entire check history? This cannot be undone.`,
+                                  )
                                 )
-                              )
-                                mutation.mutate({ kind: 'delete', id: d.id })
-                            }}
-                          >
-                            <Trash2 size={16} />
-                          </IconButton>
+                                  mutation.mutate({ kind: 'delete', id: d.id })
+                              }}
+                            >
+                              <Trash2 size={16} />
+                            </IconButton>
+                          )}
                         </div>
                       </td>
                     </tr>

@@ -18,6 +18,7 @@ export async function request<T>(
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
+  headers.set('X-NetControl-Request', '1')
   try {
     const response = await fetch(base + path, {
       ...init,
