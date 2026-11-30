@@ -69,10 +69,14 @@ export function fetchOverview(period: Period, signal: AbortSignal) {
     },
   })
 }
-export function fetchTimeseries(period: Period, signal: AbortSignal) {
+export function fetchTimeseries(
+  period: Period,
+  signal: AbortSignal,
+  deviceId?: string,
+) {
   const interval = intervals[period]
   return request<Timeseries>(
-    `${base}/timeseries?period=${period}&interval=${interval}`,
+    `${deviceId ? `/api/v1/devices/${encodeURIComponent(deviceId)}/statistics` : base}/timeseries?period=${period}&interval=${interval}`,
     {
       signal,
       cache: 'no-store',
@@ -111,4 +115,28 @@ export function fetchDeviceTypes(signal: AbortSignal) {
       return v
     },
   })
+}
+
+export function fetchDeviceStatistics(
+  id: string,
+  period: Period,
+  signal: AbortSignal,
+) {
+  return request<Metrics>(
+    `/api/v1/devices/${encodeURIComponent(id)}/statistics?period=${period}`,
+    {
+      signal,
+      cache: 'no-store',
+      decode(v) {
+        if (
+          !record(v) ||
+          v.device_id !== id ||
+          !windowValue(v.window, period) ||
+          !metrics(v.history)
+        )
+          return invalid()
+        return v.history
+      },
+    },
+  )
 }

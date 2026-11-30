@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/app/query'
 import { Shell } from '@/components/layout/Shell'
+import { DeviceDetails } from '@/features/devices/DeviceDetails'
 import { Devices } from '@/features/devices/Devices'
 import { Dashboard } from '@/features/dashboard/Dashboard'
 import { NotFound, Placeholder } from '@/pages/Placeholder'
@@ -25,10 +26,7 @@ export function App() {
                   element={<Placeholder title={m.title} />}
                 />
               ))}
-            <Route
-              path="devices/:deviceId"
-              element={<Placeholder title="Device details" details />}
-            />
+            <Route path="devices/:deviceId" element={<DeviceDetails />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

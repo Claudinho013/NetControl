@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -376,7 +377,13 @@ export function Devices() {
                   {query.data.items.map((d) => (
                     <tr key={d.id}>
                       <th scope="row">
-                        <Server size={15} /> {d.name}
+                        <Server size={15} />{' '}
+                        <Link
+                          className="device-detail-link"
+                          to={`/devices/${d.id}`}
+                        >
+                          {d.name}
+                        </Link>
                         <small>{d.device_type}</small>
                       </th>
                       <td>{d.ip_address}</td>

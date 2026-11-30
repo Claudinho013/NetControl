@@ -59,3 +59,30 @@
   font-size: 12px;
   opacity: 0.8;
 }
+.device-detail-link {
+  color: #38bdf8;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.detail-fields,
+.detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 16px;
+  margin: 12px 0;
+}
+.detail-fields dt {
+  opacity: 0.75;
+  font-size: 12px;
+}
+.detail-fields dd {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.device-details .switcher {
+  justify-self: start;
+}
+.device-details .detail-metrics .metric {
+  min-width: 0;
+}

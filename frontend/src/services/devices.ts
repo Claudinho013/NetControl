@@ -107,3 +107,65 @@ export function checkDevice(id: string) {
     },
   })
 }
+
+export function fetchDevice(id: string, signal: AbortSignal) {
+  return request<Device>(`${base}/${encodeURIComponent(id)}`, {
+    signal,
+    cache: 'no-store',
+    decode: device,
+  })
+}
+export interface DeviceCheck {
+  id: string
+  checked_at: string
+  status: DeviceStatus
+  latency_avg_ms: string | null
+  packet_loss: string | null
+  packets_sent: number | null
+  packets_received: number | null
+  error_message: string | null
+}
+export function fetchChecks(id: string, page: number, signal: AbortSignal) {
+  return request<{ items: DeviceCheck[]; total: number }>(
+    `${base}/${encodeURIComponent(id)}/checks?offset=${(page - 1) * 20}&limit=20`,
+    {
+      signal,
+      cache: 'no-store',
+      decode(v) {
+        if (
+          !record(v) ||
+          !Array.isArray(v.items) ||
+          typeof v.total !== 'number' ||
+          !Number.isSafeInteger(v.total) ||
+          v.total < 0
+        )
+          throw new ApiError('Unexpected check history.')
+        const items = v.items.map((item: unknown) => {
+          if (
+            !record(item) ||
+            item.device_id !== id ||
+            typeof item.id !== 'string' ||
+            typeof item.checked_at !== 'string' ||
+            !Number.isFinite(Date.parse(item.checked_at)) ||
+            !['online', 'offline', 'unknown'].some((s) => s === item.status) ||
+            !['latency_avg_ms', 'packet_loss'].every(
+              (k) =>
+                item[k] === null ||
+                (typeof item[k] === 'string' &&
+                  Number.isFinite(Number(item[k]))),
+            ) ||
+            !['packets_sent', 'packets_received'].every(
+              (k) =>
+                item[k] === null ||
+                (typeof item[k] === 'number' && Number.isSafeInteger(item[k])),
+            ) ||
+            !nullable(item.error_message)
+          )
+            throw new ApiError('Unexpected check response.')
+          return item as unknown as DeviceCheck
+        })
+        return { items, total: v.total }
+      },
+    },
+  )
+}

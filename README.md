@@ -398,3 +398,12 @@ arquivos de ambiente locais são ignorados pelo Git.
 ### Gerenciamento de dispositivos (Devices)
 
 A rota `/devices` permite cadastrar, editar, excluir e verificar dispositivos pela API existente. A pesquisa por nome e os filtros de tipo, status e monitoramento usam paginação no servidor. A exclusão remove também o histórico de verificações. O status representa a última verificação registrada, não uma garantia de disponibilidade atual. Os limites e redes autorizadas para ICMP continuam definidos pelo backend. A tela de detalhes permanece reservada para a próxima etapa.
+
+### Detalhes de dispositivos
+
+Na página Devices, clique no nome do equipamento para abrir seus detalhes.
+As métricas e gráficos utilizam os endpoints individuais de estatísticas; o
+histórico paginado inclui todas as verificações, independentemente do período
+selecionado para os gráficos. As consultas são atualizadas periodicamente e o
+ping manual utiliza os limites existentes no backend. Disponibilidade observada
+não representa SLA. Nenhuma alteração de banco ou dependência é necessária.
