@@ -425,3 +425,7 @@ Execute `bash scripts/validate-stage15.sh` para verificar backend, migrations, f
 Abra **Workspace → Topology** para consultar o inventário e os últimos dados de monitoramento em um mapa interativo ou em lista. As conexões são cadastradas manualmente. Os dispositivos importados pelo Discovery aparecem na próxima atualização. Em **Device details**, **View on map** abre o equipamento selecionado.
 
 A migration incremental é `16a000000001`. Administrator e Operator podem posicionar dispositivos, restaurar o layout e criar ou editar conexões. A exclusão requer Administrator. Viewer tem acesso de leitura. Consulte os endpoints, a modelagem e as medições no [guia de topologia](docs/topology.md). Execute `bash scripts/validate-stage16.sh` para verificar a etapa com bancos temporários e Chromium.
+
+## SNMP
+
+Veja [monitoramento SNMP](docs/snmp.md).

@@ -1,3 +1,4 @@
+import { Snmp } from '@/features/snmp/Snmp'
 import { Discovery } from '@/features/discovery/Discovery'
 import { Account, Auth } from '@/features/auth/Auth'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
@@ -33,6 +34,7 @@ export function App() {
                 }
               />
               <Route path="discovery" element={<Discovery />} />
+              <Route path="monitoring" element={<Snmp />} />
               <Route path="devices" element={<Devices />} />
               {modules
                 .filter((m) => !moduleAvailable(m.to))

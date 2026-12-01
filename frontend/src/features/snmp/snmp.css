@@ -1,0 +1,140 @@
+.snmp-page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.snmp-page .panel {
+  padding: 20px;
+  min-width: 0;
+}
+.snmp-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.snmp-hero > svg {
+  color: #38bdf8;
+  flex-shrink: 0;
+}
+.snmp-page h2 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.snmp-page p {
+  color: #94a3b8;
+  font-size: 13px;
+}
+.snmp-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.snmp-select,
+.snmp-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.snmp-form {
+  width: 100%;
+  border-top: 1px solid #253247;
+  padding-top: 14px;
+}
+.snmp-page label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  min-width: 0;
+}
+.snmp-page input:not([type='checkbox']),
+.snmp-page select,
+.snmp-page button {
+  border: 1px solid #334155;
+  border-radius: 7px;
+  background: #0b1120;
+  color: #e2e8f0;
+  padding: 9px;
+  max-width: 100%;
+}
+.snmp-page button {
+  background: #164e63;
+  cursor: pointer;
+}
+.snmp-interfaces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+}
+.snmp-interfaces article {
+  display: grid;
+  gap: 7px;
+  padding: 12px;
+  border: 1px solid #253247;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.snmp-interfaces span {
+  color: #94a3b8;
+  font-size: 12px;
+}
+@media (max-width: 768px) {
+  .snmp-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .snmp-page .panel {
+    padding: 14px;
+  }
+  .snmp-form label {
+    width: 100%;
+  }
+}
+.snmp-metric {
+  min-width: 0;
+}
+.snmp-metric dd {
+  overflow-wrap: anywhere;
+}
+.snmp-metric progress {
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #253247;
+}
+.snmp-metric progress::-webkit-progress-bar {
+  background: #253247;
+}
+.snmp-metric progress::-webkit-progress-value {
+  background: #38bdf8;
+  border-radius: 8px;
+}
+.snmp-metric progress::-moz-progress-bar {
+  background: #38bdf8;
+}
+.snmp-page .empty {
+  min-height: 110px;
+}
+.snmp-page .recharts-wrapper {
+  font-size: 12px;
+}
+.snmp-select > label {
+  flex: 1 1 240px;
+}
+.snmp-select select {
+  width: 100%;
+}
+.snmp-interfaces article {
+  background: #0b1120;
+}
+@media (max-width: 480px) {
+  .snmp-metric dd {
+    font-size: 19px;
+  }
+  .snmp-page .recharts-legend-wrapper {
+    font-size: 11px;
+  }
+}

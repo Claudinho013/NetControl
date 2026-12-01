@@ -12,3 +12,5 @@ __all__ += ['DiscoveryScan']
 
 from app.models.topology import Connection, MapPosition
 __all__ += ["Connection", "MapPosition"]
+
+from app.models.snmp import SnmpProfile, SnmpSample

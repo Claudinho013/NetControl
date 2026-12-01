@@ -107,11 +107,19 @@ class TopologyTests(DatabaseApiCase):
             device = db.scalar(text("""INSERT INTO stage16_upgrade.devices
                 (name,device_type,ip_address) VALUES ('migration fixture','other','127.0.0.1')
                 RETURNING id"""))
-        upgrade("head")
+        upgrade("16a000000001")
         with self.isolated_session() as db:
             self.assertEqual(db.scalar(text("SELECT version_num FROM stage16_upgrade.alembic_version")), "16a000000001")
             self.assertEqual(db.scalar(text("SELECT id FROM stage16_upgrade.devices")), device)
             self.assertEqual(db.scalar(text("SELECT count(*) FROM stage16_upgrade.topology_connections")), 0)
+        # Verify the next incremental migration without losing the existing device.
+        upgrade("17a000000001")
+        with self.isolated_session() as db:
+            self.assertEqual(db.scalar(text("SELECT version_num FROM stage16_upgrade.alembic_version")), "17a000000001")
+            self.assertEqual(db.scalar(text("SELECT id FROM stage16_upgrade.devices")), device)
+            self.assertEqual(db.scalar(text("SELECT count(*) FROM stage16_upgrade.topology_connections")), 0)
+            self.assertEqual(db.scalar(text("SELECT count(*) FROM stage16_upgrade.snmp_profiles")), 0)
+            self.assertEqual(db.scalar(text("SELECT count(*) FROM stage16_upgrade.snmp_samples")), 0)
 
     def test_read_performance(self):
         from statistics import median

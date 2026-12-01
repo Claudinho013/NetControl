@@ -49,4 +49,4 @@ export const modules = [
 export const BrandIcon = Blocks
 
 export const moduleAvailable = (path: string) =>
-  ['/', '/devices', '/discovery', '/topology'].includes(path)
+  ['/', '/devices', '/discovery', '/topology', '/monitoring'].includes(path)
