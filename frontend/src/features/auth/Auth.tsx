@@ -18,7 +18,7 @@ import { RoleContext } from './permissions'
 import { request, ApiError } from '@/lib/http'
 import { createQueryClient, queryClient } from '@/app/query'
 
-type User = { username: string; role: string; active?: boolean }
+import { SessionContext, useSession, type User } from './session'
 const api = <T,>(path: string, method = 'GET', body?: unknown) =>
   request<T>('/api/v1/auth/' + path, {
     method,
@@ -48,14 +48,12 @@ export function Auth({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [visible, setVisible] = useState(false)
-  const [manage, setManage] = useState(false)
   async function login(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setMessage('')
     try {
       await api('login', 'POST', { username, password })
-      setManage(false)
       setPassword('')
       setVisible(false)
       await session.refetch()
@@ -212,42 +210,20 @@ export function Auth({ children }: { children: ReactNode }) {
     )
   }
   return (
-    <>
-      <div className="nc-account-bar">
-        <div className="nc-account-identity">
-          <span className="nc-avatar" aria-hidden="true">
-            {session.data.username.slice(0, 2).toUpperCase()}
-          </span>
-          <div>
-            <strong>{session.data.username}</strong>
-            <small>{session.data.role}</small>
-          </div>
-        </div>
-        <button className="button" onClick={() => setManage(!manage)}>
-          {manage ? 'Back to workspace' : 'Account'}
-        </button>
-        <button className="button nc-signout" onClick={() => void logout()}>
-          Sign out
-        </button>
-        {message && <span role="alert">{message}</span>}
-      </div>
-      <Workspace
-        key={session.data.username + ':' + session.data.role}
-        role={session.data.role}
-      >
-        {manage ? <Account user={session.data} logout={logout} /> : children}
-      </Workspace>
-    </>
+    <Workspace
+      key={session.data.username + ':' + session.data.role}
+      role={session.data.role}
+    >
+      <SessionContext.Provider value={{ user: session.data, logout }}>
+        {message && <p role="alert">{message}</p>}
+        {children}
+      </SessionContext.Provider>
+    </Workspace>
   )
 }
 
-function Account({
-  user,
-  logout,
-}: {
-  user: User
-  logout: () => Promise<void>
-}) {
+export function Account() {
+  const { user, logout } = useSession()
   const users = useQuery({
     queryKey: ['auth-users'],
     queryFn: () => api<User[]>('users'),
@@ -270,7 +246,7 @@ function Account({
     }
   }
   return (
-    <main className="nc-account-page">
+    <section className="nc-account-page">
       <header className="nc-account-heading">
         <p>WORKSPACE / SETTINGS</p>
         <h1>Account settings</h1>
@@ -397,6 +373,6 @@ function Account({
         </>
       )}
       <p role="alert">{message}</p>
-    </main>
+    </section>
   )
 }

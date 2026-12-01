@@ -7,3 +7,5 @@ __all__ = ["Device", "DeviceCheck", "IcmpAdmission"]
 
 from app.models.auth import User, LoginSession, AuthEvent
 __all__ += ['User', 'LoginSession', 'AuthEvent']
+from app.models.discovery import DiscoveryScan
+__all__ += ['DiscoveryScan']

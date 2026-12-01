@@ -15,6 +15,8 @@ import { BrandIcon, groups, modules } from '@/app/navigation'
 import { IconButton } from '@/components/ui/controls'
 import { StatusBadge } from '@/components/ui/display'
 
+import { AccountMenu } from './AccountMenu'
+
 function useHealth() {
   return useQuery({
     queryKey: ['api', 'health'],
@@ -34,7 +36,12 @@ export function Shell() {
       (m.to === '/' && pathname === '/') ||
       (detail && m.to === '/devices'),
   )
-  const title = detail ? 'Device details' : (current?.title ?? 'Page not found')
+  const title =
+    pathname === '/account'
+      ? 'Account'
+      : detail
+        ? 'Device details'
+        : (current?.title ?? 'Page not found')
   const health = useHealth()
   const previous = useRef(pathname)
   useEffect(() => {
@@ -84,7 +91,9 @@ export function Shell() {
                 .map(({ to, title, icon: Icon }) => {
                   const label =
                     title +
-                    (to === '/' || to === '/devices' ? '' : ' — Coming Soon')
+                    (to === '/' || to === '/devices' || to === '/discovery'
+                      ? ''
+                      : ' — Coming Soon')
                   return (
                     <NavLink
                       key={to}
@@ -99,13 +108,15 @@ export function Shell() {
                     >
                       <Icon size={17} />
                       <span>{title}</span>
-                      {to !== '/' && to !== '/devices' && (
-                        <Clock3
-                          size={12}
-                          className="soon-icon"
-                          aria-hidden="true"
-                        />
-                      )}
+                      {to !== '/' &&
+                        to !== '/devices' &&
+                        to !== '/discovery' && (
+                          <Clock3
+                            size={12}
+                            className="soon-icon"
+                            aria-hidden="true"
+                          />
+                        )}
                     </NavLink>
                   )
                 })}
@@ -198,6 +209,7 @@ export function Shell() {
                   : 'API offline'}
             </StatusBadge>
           </div>
+          <AccountMenu key={pathname} />
         </header>
         <main ref={main} id="main" tabIndex={-1}>
           <Outlet context={health} />

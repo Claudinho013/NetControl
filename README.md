@@ -411,3 +411,11 @@ não representa SLA. Nenhuma alteração de banco ou dependência é necessária
 ## Etapa 14 — autenticação (versão inicial, não validada em integração)
 
 Instale as dependências, aplique `alembic upgrade head` e execute `python -m app.create_admin` no ambiente virtual do backend. Use uma senha exclusiva de pelo menos 12 caracteres. O login utiliza cookies HttpOnly, SameSite Strict e sessões de oito horas. `AUTH_COOKIE_SECURE=true` é obrigatório em implantação HTTPS. Mantenha o ambiente em loopback. O frontend deve utilizar proxy de mesma origem. A limitação global de 20 falhas em cinco minutos pode bloquear temporariamente todos os logins; não é adequada a exposição pública. A API aplica permissões, mas os controles visuais dos dispositivos ainda precisam ser adaptados. Testes anteriores precisam de fixtures autenticadas antes da aprovação desta etapa. Não implantar publicamente.
+
+## Etapa 15 — Network Discovery
+
+Em **Workspace → Discovery**, Administrator e Operator podem descobrir hosts IPv4 por ICMP, acompanhar o progresso, cancelar varreduras e importar hosts individualmente ou em lote. Viewer pode consultar as observações. A presença no inventário é calculada pelo IP e cada dispositivo importado começa com monitoramento desativado. O menu do avatar no cabeçalho dá acesso à conta e à saída da sessão.
+
+A API aceita CIDRs de até 64 endereços dentro de `ICMP_ALLOWED_NETWORKS` e compartilha os limites de ICMP do monitoramento. O padrão IPv4 é `127.0.0.1/32`. O histórico usa PostgreSQL e a migration `15a000000001`. Execute a API com um único processo. As permissões, os estados de recuperação e os limites de MAC e hostname estão no [guia do Discovery](docs/discovery.md).
+
+Execute `bash scripts/validate-stage15.sh` para verificar backend, migrations, frontend e layout. A integração usa bancos temporários e ICMP em loopback. As interações e capturas do Playwright usam API simulada.

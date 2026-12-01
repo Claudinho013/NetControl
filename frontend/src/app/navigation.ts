@@ -15,6 +15,7 @@ import {
 export const groups = ['Workspace', 'Operations', 'System'] as const
 export const modules = [
   { to: '/', title: 'Overview', group: 'Workspace', icon: LayoutDashboard },
+  { to: '/discovery', title: 'Discovery', group: 'Workspace', icon: Radar },
   { to: '/devices', title: 'Devices', group: 'Workspace', icon: Server },
   {
     to: '/monitoring',

@@ -83,7 +83,9 @@ export function ModuleDirectory() {
                       <td>
                         <div className="availability">
                           <Badge>
-                            {to === '/devices' ? 'Available' : 'Coming Soon'}
+                            {to === '/devices' || to === '/discovery'
+                              ? 'Available'
+                              : 'Coming Soon'}
                           </Badge>
                           <ChevronRight aria-hidden="true" size={14} />
                         </div>

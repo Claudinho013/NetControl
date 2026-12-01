@@ -130,9 +130,11 @@ class WorkerIntegrationTests(DatabaseApiCase):
         try:
             until("worker_started")
             yield proc, until
-        finally:
+        except BaseException:
             if proc.poll() is None:
                 proc.terminate()
+            raise
+        finally:
             try:
                 proc.wait(timeout=15)
             finally:
@@ -141,7 +143,28 @@ class WorkerIntegrationTests(DatabaseApiCase):
                     proc.wait()
                 reader.join(2)
                 proc.stdout.close()
-            self.assertEqual(proc.returncode, 0)
+        self.assertEqual(proc.returncode, 0)
+
+    def test_discovery_shares_worker_admission(self):
+        device = self.create(ip_address="127.0.0.1")
+        self.addCleanup(self.request, "DELETE", f"{DEVICES}/{device['id']}", 204)
+        with self.process() as (proc, until):
+            until("check_completed")
+            path = "/api/v1/discovery"
+            scan = self.request("POST", path, 202, {"network": "127.0.0.1/32"})
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                row = next(s for s in self.request("GET", path, 200) if s["id"] == scan["id"])
+                if row["status"] != "running":
+                    break
+                time.sleep(0.2)
+            self.assertEqual(row["results"][0]["status"], "responded")
+            with self.isolated_session() as db:
+                recent = list(db.scalars(select(IcmpAdmission.started_at).where(
+                    IcmpAdmission.host == ip_address("127.0.0.1")).order_by(IcmpAdmission.started_at.desc()).limit(2)))
+                self.assertGreaterEqual(recent[0] - recent[1], timedelta(seconds=10))
+            proc.terminate()
+            until("worker_stopped")
 
     def test_process_recovery_shutdown_and_restart(self):
         device = self.create(ip_address="127.0.0.1")
