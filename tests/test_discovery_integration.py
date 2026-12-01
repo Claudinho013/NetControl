@@ -1,5 +1,3 @@
-import json
-import secrets
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -11,39 +9,13 @@ from psycopg import sql
 from ipaddress import ip_address
 from app.services.icmp_admission import reserve
 import time
-from datetime import timedelta
-from http.client import HTTPConnection
 from test_device_crud import DatabaseApiCase, DEVICES, BACKEND
-from app.core.auth import digest, hasher, now
-from app.models.auth import User, LoginSession
 from app.models.discovery import DiscoveryScan
 
 PATH = '/api/v1/discovery'
 
 
 class DiscoveryIntegrationTests(DatabaseApiCase):
-    def token_for(self, role):
-        username = 'discovery-' + secrets.token_hex(8)
-        token = secrets.token_urlsafe(32)
-        with self.isolated_session() as db, db.begin():
-            db.add(User(username=username, password_hash=hasher.hash(secrets.token_urlsafe(24)), role=role, active=True))
-            db.flush()
-            db.add(LoginSession(digest=digest(token), username=username, expires=now()+timedelta(hours=1)))
-        return token
-
-    def call(self, method, path, token='', body=None, csrf=True):
-        headers = {'Content-Type': 'application/json', 'Cookie': 'netcontrol_session='+token}
-        if csrf:
-            headers['X-NetControl-Request'] = '1'
-        conn = HTTPConnection('127.0.0.1', self.port, timeout=15)
-        try:
-            conn.request(method, path, json.dumps(body) if body is not None else None, headers)
-            response = conn.getresponse()
-            raw = response.read()
-            return response.status, json.loads(raw) if raw else None
-        finally:
-            conn.close()
-
     def test_permissions(self):
         self.assertEqual(self.call('GET', PATH)[0], 401)
         viewer = self.token_for('viewer')

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronRight, Search } from 'lucide-react'
-import { groups, modules } from '@/app/navigation'
+import { groups, modules, moduleAvailable } from '@/app/navigation'
 import { Badge, Card, EmptyState } from '@/components/ui/display'
 import { Input, Select } from '@/components/ui/controls'
 import { Pagination, Table } from '@/components/ui/table'
@@ -83,9 +83,7 @@ export function ModuleDirectory() {
                       <td>
                         <div className="availability">
                           <Badge>
-                            {to === '/devices' || to === '/discovery'
-                              ? 'Available'
-                              : 'Coming Soon'}
+                            {moduleAvailable(to) ? 'Available' : 'Coming Soon'}
                           </Badge>
                           <ChevronRight aria-hidden="true" size={14} />
                         </div>

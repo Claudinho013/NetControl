@@ -9,3 +9,6 @@ from app.models.auth import User, LoginSession, AuthEvent
 __all__ += ['User', 'LoginSession', 'AuthEvent']
 from app.models.discovery import DiscoveryScan
 __all__ += ['DiscoveryScan']
+
+from app.models.topology import Connection, MapPosition
+__all__ += ["Connection", "MapPosition"]

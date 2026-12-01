@@ -47,3 +47,6 @@ export const modules = [
   { to: '/settings', title: 'Settings', group: 'System', icon: Settings2 },
 ] as const
 export const BrandIcon = Blocks
+
+export const moduleAvailable = (path: string) =>
+  ['/', '/devices', '/discovery', '/topology'].includes(path)

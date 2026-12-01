@@ -419,3 +419,9 @@ Em **Workspace → Discovery**, Administrator e Operator podem descobrir hosts I
 A API aceita CIDRs de até 64 endereços dentro de `ICMP_ALLOWED_NETWORKS` e compartilha os limites de ICMP do monitoramento. O padrão IPv4 é `127.0.0.1/32`. O histórico usa PostgreSQL e a migration `15a000000001`. Execute a API com um único processo. As permissões, os estados de recuperação e os limites de MAC e hostname estão no [guia do Discovery](docs/discovery.md).
 
 Execute `bash scripts/validate-stage15.sh` para verificar backend, migrations, frontend e layout. A integração usa bancos temporários e ICMP em loopback. As interações e capturas do Playwright usam API simulada.
+
+## Etapa 16 — Network Topology
+
+Abra **Workspace → Topology** para consultar o inventário e os últimos dados de monitoramento em um mapa interativo ou em lista. As conexões são cadastradas manualmente. Os dispositivos importados pelo Discovery aparecem na próxima atualização. Em **Device details**, **View on map** abre o equipamento selecionado.
+
+A migration incremental é `16a000000001`. Administrator e Operator podem posicionar dispositivos, restaurar o layout e criar ou editar conexões. A exclusão requer Administrator. Viewer tem acesso de leitura. Consulte os endpoints, a modelagem e as medições no [guia de topologia](docs/topology.md). Execute `bash scripts/validate-stage16.sh` para verificar a etapa com bancos temporários e Chromium.

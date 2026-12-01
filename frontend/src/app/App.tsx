@@ -9,7 +9,11 @@ import { Devices } from '@/features/devices/Devices'
 import { Dashboard } from '@/features/dashboard/Dashboard'
 import { NotFound, Placeholder } from '@/pages/Placeholder'
 
-import { modules } from './navigation'
+import { lazy, Suspense } from 'react'
+import { Skeleton } from '@/components/ui/display'
+import { modules, moduleAvailable } from './navigation'
+
+const Topology = lazy(() => import('@/features/topology/Topology'))
 
 export function App() {
   return (
@@ -20,15 +24,18 @@ export function App() {
             <Route element={<Shell />}>
               <Route path="account" element={<Account />} />
               <Route index element={<Dashboard />} />
+              <Route
+                path="topology"
+                element={
+                  <Suspense fallback={<Skeleton label="Loading map" />}>
+                    <Topology />
+                  </Suspense>
+                }
+              />
               <Route path="discovery" element={<Discovery />} />
               <Route path="devices" element={<Devices />} />
               {modules
-                .filter(
-                  (m) =>
-                    m.to !== '/' &&
-                    m.to !== '/devices' &&
-                    m.to !== '/discovery',
-                )
+                .filter((m) => !moduleAvailable(m.to))
                 .map((m) => (
                   <Route
                     key={m.to}

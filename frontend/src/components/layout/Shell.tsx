@@ -11,7 +11,7 @@ import {
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { fetchHealth } from '@/services/health'
-import { BrandIcon, groups, modules } from '@/app/navigation'
+import { BrandIcon, groups, modules, moduleAvailable } from '@/app/navigation'
 import { IconButton } from '@/components/ui/controls'
 import { StatusBadge } from '@/components/ui/display'
 
@@ -90,10 +90,7 @@ export function Shell() {
                 .filter((m) => m.group === group)
                 .map(({ to, title, icon: Icon }) => {
                   const label =
-                    title +
-                    (to === '/' || to === '/devices' || to === '/discovery'
-                      ? ''
-                      : ' — Coming Soon')
+                    title + (moduleAvailable(to) ? '' : ' — Coming Soon')
                   return (
                     <NavLink
                       key={to}
@@ -108,15 +105,13 @@ export function Shell() {
                     >
                       <Icon size={17} />
                       <span>{title}</span>
-                      {to !== '/' &&
-                        to !== '/devices' &&
-                        to !== '/discovery' && (
-                          <Clock3
-                            size={12}
-                            className="soon-icon"
-                            aria-hidden="true"
-                          />
-                        )}
+                      {!moduleAvailable(to) && (
+                        <Clock3
+                          size={12}
+                          className="soon-icon"
+                          aria-hidden="true"
+                        />
+                      )}
                     </NavLink>
                   )
                 })}

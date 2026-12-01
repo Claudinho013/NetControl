@@ -98,6 +98,11 @@ function Details({ id }: { id: string }) {
         description={d ? `${d.ip_address} · ${d.device_type}` : undefined}
         action={
           <div className="device-actions">
+            {d && (
+              <Link className="button" to={'/topology?device=' + d.id}>
+                View on map
+              </Link>
+            )}
             <Button onClick={refresh} disabled={busy}>
               <RefreshCw size={16} /> {busy ? 'Refreshing…' : 'Refresh'}
             </Button>

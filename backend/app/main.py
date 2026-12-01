@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.routes import devices, health, monitoring, statistics, auth, discovery
 from app.core.auth import protect
+from app.api.routes import topology
 from app.services.discovery import recover
 
 
@@ -34,3 +35,4 @@ app.include_router(statistics.router, prefix="/api/v1", dependencies=[Depends(pr
 app.include_router(auth.router, prefix="/api/v1")
 
 app.include_router(discovery.router, prefix="/api/v1")
+app.include_router(topology.router, prefix="/api/v1", dependencies=[Depends(protect)])
