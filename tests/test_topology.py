@@ -121,6 +121,13 @@ class TopologyTests(DatabaseApiCase):
             self.assertEqual(db.scalar(text("SELECT count(*) FROM stage16_upgrade.snmp_profiles")), 0)
             self.assertEqual(db.scalar(text("SELECT count(*) FROM stage16_upgrade.snmp_samples")), 0)
 
+        upgrade("18a000000001")
+        with self.isolated_session() as db:
+            self.assertEqual(db.scalar(text("SELECT version_num FROM stage16_upgrade.alembic_version")), "18a000000001")
+            self.assertEqual(db.scalar(text("SELECT id FROM stage16_upgrade.devices")), device)
+            self.assertEqual(db.scalar(text("SELECT count(*) FROM stage16_upgrade.ipam_subnets")), 0)
+            self.assertEqual(db.scalar(text("SELECT count(*) FROM stage16_upgrade.ipam_reservations")), 0)
+
     def test_read_performance(self):
         from statistics import median
         from time import perf_counter

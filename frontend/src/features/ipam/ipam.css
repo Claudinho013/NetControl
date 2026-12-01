@@ -1,0 +1,121 @@
+.ipam-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.ipam-page h2 {
+  font-size: 1.05rem;
+  font-weight: 650;
+  margin: 0 0 12px;
+}
+.ipam-page p {
+  overflow-wrap: anywhere;
+  color: #a9b8ce;
+}
+.ipam-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.ipam-form,
+.ipam-subnets,
+.ipam-detail {
+  padding: 20px;
+  min-width: 0;
+}
+.ipam-page form,
+.ipam-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 12px 0;
+}
+.ipam-page label {
+  display: grid;
+  gap: 5px;
+  flex: 1 1 150px;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.ipam-page input,
+.ipam-page button {
+  border: 1px solid #33465e;
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: inherit;
+  background: #152338;
+  min-width: 0;
+}
+.ipam-page button {
+  cursor: pointer;
+}
+.ipam-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ipam-page button:hover:not(:disabled),
+.ipam-page button.selected {
+  border-color: #38bdf8;
+}
+.ipam-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 3fr);
+  gap: 16px;
+}
+.ipam-subnets button {
+  display: grid;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.ipam-subnets span,
+.ipam-cell span {
+  font-size: 0.78rem;
+  color: #a9b8ce;
+}
+.ipam-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+}
+.ipam-cell {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid #33465e;
+  border-left: 3px solid #64748b;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
+.ipam-cell.occupied {
+  border-left-color: #4ade80;
+}
+.ipam-cell.reserved {
+  border-left-color: #38bdf8;
+}
+.ipam-cell.conflict {
+  border-left-color: #f87171;
+}
+.ipam-cell a {
+  color: #7dd3fc;
+  text-decoration: underline;
+}
+.ipam-page progress {
+  width: 100%;
+  accent-color: #38bdf8;
+}
+@media (max-width: 768px) {
+  .ipam-layout,
+  .ipam-metrics {
+    grid-template-columns: 1fr;
+  }
+  .ipam-form,
+  .ipam-subnets,
+  .ipam-detail {
+    padding: 14px;
+  }
+}

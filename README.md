@@ -429,3 +429,6 @@ A migration incremental é `16a000000001`. Administrator e Operator podem posici
 ## SNMP
 
 Veja [monitoramento SNMP](docs/snmp.md).
+
+## IPAM
+Veja [documentação IPAM](docs/ipam.md). Validação: `bash scripts/validate-stage18.sh`.

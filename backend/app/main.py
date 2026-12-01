@@ -39,3 +39,6 @@ app.include_router(topology.router, prefix="/api/v1", dependencies=[Depends(prot
 
 from app.api.routes import snmp
 app.include_router(snmp.router, prefix='/api/v1', dependencies=[Depends(protect)])
+
+from app.api.routes import ipam
+app.include_router(ipam.router, prefix='/api/v1', dependencies=[Depends(protect)])
